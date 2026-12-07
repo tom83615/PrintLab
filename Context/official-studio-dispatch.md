@@ -2,6 +2,12 @@
 
 首次使用先讀 `docs/PRINTING.md`，核對本機軟體版本、語言、機型、材料和發送助手的支援範圍。
 
+## Diagnose before controlling windows
+
+Run `printlab studio-bridge diagnose --project PROJECT --job JOB` for an offline compatibility check. It does not open Studio, connect to the printer, approve or send. A static match does not establish system permission or current device readiness. Existing receipts, send claims or holds must be resolved before another send.
+
+The workbench and `printlab studio-bridge send --project PROJECT --job JOB` share the same helper. Without `--execute`, the CLI diagnoses only. With `--execute`, it uses the existing specific approval, fresh preflight, file binding and one-shot reservation. **Do not separately reserve the task before calling this helper**, because the helper owns that sequence. The helper still needs a supported graphical desktop and the user's system permissions; it is not a headless native network transport.
+
 ## Windows 手動送印（無 Bambuddy）
 
 1. Agent 核對既有任務、切片及設備身份，準備官方 Studio 檔並完成批准與預檢。
@@ -15,7 +21,7 @@
 3. 使用 `printlab studio-copy --help` 從未發送任務生成單盤官方發送包，儲存工具路徑和文件比對。
 4. 使用者主動執行 `printlab approve`，將批准綁定具體文件與設備身份。
 5. 用官方 Studio 開啟這份唯一任務名的包；由使用者主動決定是否點擊 Send。
-6. `printlab submit` 預檢，通過後 `submit --execute` 預約同一個任務，Agent 在返回的有效視窗內點選一次發送。
+6. `printlab submit` 預檢，通過後 `submit --execute` 預約同一個任務，Agent 在返回的有效視窗內點選一次發送。改用工作台發送助手或 `studio-bridge send --execute` 時，助手會處理預約，無須先執行 `submit --execute`。
 7. `printlab reconcile` 讀回符合任務，另外核實實際出料和首層。超時或結果不明時先查詢設備。
 8. 完成後登記實物回饋，下一盤需要重新取件清板。
 

@@ -4,6 +4,7 @@ import {estimateDuration,estimateWeight,materialDisplayColor} from './presentati
 const ModelViewer=lazy(()=>import('./ModelViewer'));
 import {requestJson as json} from './request-json';
 import './prepared.css';
+import {needsStudioSenderSetup} from './preparedRouting';
 
 const arr=x=>Array.isArray(x)?x:[];
 function requestId(){if(globalThis.crypto?.randomUUID)return globalThis.crypto.randomUUID();if(!globalThis.crypto?.getRandomValues)throw Error('瀏覽器不支援安全隨機數，無法啟動');const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;const hex=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;}
@@ -15,7 +16,7 @@ export default function Prepared(){
  const [items,setItems]=useState(null),[error,setError]=useState('');
  useEffect(()=>{let live=true;const load=()=>json('/api/prepared').then(d=>{if(live){setItems(arr(d.items));setError('')}}).catch(e=>live&&setError(e.message));load();addEventListener('printlab:refresh',load);return()=>{live=false;removeEventListener('printlab:refresh',load)}},[]);
  return <div className="prepared-page"><header className="page-heading"><div><span className="eyebrow">PREPARED PRINTS</span><h1>待列印</h1><p>準備好的任務會留在這裡。啟動前再核對設備和材料。</p></div></header>
- <SenderSetup items={items}/>
+ {needsStudioSenderSetup(items)&&<SenderSetup items={items}/>}
  {error&&<p className="prepared-alert" role="alert"><AlertCircle size={20}/>{error}</p>}
  {!items&&!error?<p className="muted">正在讀取待列印任務…</p>:items?.length?<div className="prepared-list">{items.map((item,i)=><PreparedCard key={`${item.project_id||item.pid}-${item.job_id||item.jid}-${i}`} item={item}/>)}</div>:items&&<div className="empty-state"><Box size={32}/><h3>還沒有待列印任務</h3><p>準備好的任務會顯示在這裡。</p></div>}
  </div>

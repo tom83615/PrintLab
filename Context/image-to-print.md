@@ -1,23 +1,41 @@
-# 兩次選圖，再做真實模型
+# Appearance design and function-first styling
 
-## 適用範圍
+## Scope
 
-新設計和改變外形的改裝預設採用本流程。已有選擇接續使用，小幅尺寸、配色與局部修改按實際影響檢查。
+This is track B in `workflow.md`, for a new appearance or shape-changing adaptation. Track A's dimension-driven functional pieces and track C's unchanged existing models do not require AI concepts. Continue existing selections; assess small dimensional, color or local edits according to their impact.
 
-選圖決定外形。每輪首次建立空間草稿、正式模型或開始改版前，另依[建模流程](workflow.md#實際建模)確認本輪建模方法。
+## Standard route: two image selections
 
-1. 明確用途、尺寸、設備與材料約束，提供可比較的單張外形方案。
-2. 使用者選一款，儲存所有候選、選中圖片、提示詞、來源、hash 和原話，列出必須保留的輪廓、曲面、開孔與比例。
-3. 圍繞選定外形提供四套三視圖，每套預設正、右、俯，統一座標與比例。四套表達同一設計的空間解釋，逐套檢查不同方向和遮擋關係。
-4. 使用者選一整套，儲存 `Review/design-target.json` 中的兩次選擇。發現不一致時展示具體問題並修正。可用低細節空間草稿生成真實正交圖，標註推定的背面與內部結構。
-5. 按選定目標建實際模型。原模型和實測尺寸約束配合介面，外形按已選目標推進。匯出同源三視圖、斜視與必要剖面，逐項檢查偏差。
-6. 檢查介面、孔位、公差、壁厚、裝入路徑與承力，必要時先做同源試模。圖生網格作為外形候選處理。
-7. 確認配色和材料，建立正式 3MF，完成製作 Review 與切片。交付切片檔與結果摘要，等待使用者回饋。
+1. Establish purpose, dimensions, device and material constraints, then offer comparable single-image shape concepts.
+2. Let the user select one. Preserve all candidates, the chosen image, prompts, sources, hashes and original feedback. Identify silhouettes, surfaces, openings and proportions that must be retained.
+3. Provide four three-view sets of the selected shape, normally front, right and top, with consistent coordinates and scale. All sets represent the same design; inspect each set's orientations and occlusion. View labels alone do not establish distinct orthogonal views.
+4. Let the user select a complete set and save both choices in `Review/design-target.json`. Show and resolve specific inconsistencies. A low-detail spatial draft may generate true orthographic views; label inferred rear/interior geometry. Do not mix unrelated views from different candidate sets.
+5. Build the actual model against the chosen target. Original models and measurements constrain mating interfaces; the selected target controls appearance. Export views, an oblique view and necessary sections from the same geometry and inspect deviations.
+6. Check interfaces, hole positions, tolerances, wall thickness, insertion paths and loads. Use a test piece derived from the same source where needed. Treat an image-generated mesh as a shape candidate.
+7. Confirm colors and materials, create the final 3MF, complete the manufacturing review and slicing, obtain current task-specific print confirmation, then inspect the physical result.
 
-## 改編已有模型
+## Optional route: function first, then a style card
 
-儲存原件、作者、連結、版本、說明與許可。建立受保護配合面、孔位、公差、卡扣/滑槽和拆裝路徑清單，可改外形區域單獨標註。每次修改檢查保護區與真實介面。公開分享時再逐件核對原許可。
+Use this route when interface fit or structural geometry is the dominant uncertainty and the user chooses to establish it before refining appearance. This is an alternative to the standard appearance route, not a claim that every project must print a prototype.
 
-## 命令與記錄
+1. Build the functional master from measurements and protected interfaces. If a physical test is needed, derive a small test piece from the same geometry and obtain the usual specific print approval. Record exactly what its fit, material, orientation and load checks establish.
+2. Freeze the validated interface geometry and its source/hash. Keep untested properties explicitly unverified.
+3. Offer and select a visual direction. Use a style card to record the intended character, a small set of required details, consistent surface/edge treatment and image proportions that cannot be copied because they conflict with function. Preserve the selected image and the user's style-card decision.
+4. Apply the style to the same functional master, protecting its interfaces and paths. Compare protected geometry after edits; re-test any changed fit or load-bearing condition. A test-piece pass does not automatically validate the complete styled part.
+5. Inspect actual front/right/top views, sections where needed and appearance against the card. Generated images are guidance, not dimensionally accurate molds. Confirm color, slice and inspect the physical result through the same final stages.
 
-使用 `printlab design-check --help` 查看 input、views、release 檢查參數。模板位於 `Templates/Project/Review/design-target.json`。檢查關聯的文件、來源和 hash 後，仍要實際查看模型。選型歷史通過 `printlab taste record` 儲存，經驗寫入 `Context/taste.md`。
+### Explicit concept-view waiver
+
+Choosing function-first work does not silently bypass an existing design contract. For a schema-version-3 contract that omits intermediate concept three-view sets, record `view_set_waiver` with `status: confirmed`, `waived_stage: concept_three_view_sets`, the selected target's `primary_sha256`, and the user's actual `quote`, `source` and `occurred_at`. Record the mechanical source files and hashes. Never invent consent or infer it from a preferred workflow.
+
+The waiver covers only the intermediate concept-view stage. Target identity, unresolved conflicts, mechanical evidence, actual model hash, accepted release review and real front/right/top renders remain required. Use `printlab design-check` to inspect the current contract; file checks do not independently prove visual or mechanical correctness.
+
+## Adapting an existing model
+
+Preserve the original, author, link, version, instructions and license. List protected mating surfaces, holes, tolerances, clips/rails and assembly/removal paths; identify editable exterior regions separately. Check protected regions and real interfaces after every revision. Do not lock the entire original appearance merely because its interface must remain unchanged. Recheck the original license before public sharing.
+
+Use coherent design curves or surface controls for intended continuous forms; inspect the final exported geometry for unintended bulges, dents or abrupt curvature changes. Check deliberate seams, steps and asymmetric interfaces separately. Symmetry is a project decision, not a universal preference.
+
+## Commands and records
+
+Use `printlab design-check --help` for input, views and release checks. The template is `Templates/Project/Review/design-target.json`. Checking files, sources and hashes does not replace viewing the actual model. Record selection history with `printlab taste record`. Personal aesthetic preferences stay in local `Context/taste.md`; portable process lessons belong in `Context/lessons.md` with their scope and limits.

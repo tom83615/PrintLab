@@ -10,3 +10,11 @@
 - 當前腳本支援 cadquery/blender build。Text-to-CAD 的原生查看與匯出由獨立外掛程式提供。
 
 正式版本由當前專案負責人合入。候選使用獨立路徑，保留上一版和使用者選擇，版本變化使舊檢查結果過期。
+
+## Test-piece scope and frozen dependencies
+
+A test piece may omit unrelated geometry or add a clearly identified carrier, but must preserve the interface, insertion path and conditions it is meant to test. Record what was omitted and whether its shorter span, stiffness, material or orientation limits the result. Apply the same validated geometry back to the same master source; do not redraw an approximate replacement from remembered dimensions. Recheck the full assembly after reintegration.
+
+Freeze the local scripts, parameters, inputs and conversion settings used by a released version. A cached CAD document ID or matching bounding box is not a reproducible source record. When shared inputs change, identify affected exports, previews, checks and slices and regenerate them in a new revision. Keep historical checks attached to their original revision and leave approved/issued packages immutable.
+
+These provenance and scope judgments remain agent-reviewed evidence; they are not a claim that every geometric dependency is automatically tracked. Preview availability does not replace matching the displayed geometry to its frozen source.

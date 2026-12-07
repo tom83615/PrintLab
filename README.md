@@ -16,6 +16,8 @@ PrintLab 是阿方（Eric）在 E41 影片中使用的 3D 列印工作台與協�
 
 ## 從這裡開始
 
+首次啟動後可在「專案圖冊」查看空白工作台，再建立第一件作品並設定設備。
+
 把倉庫連結和下面這段話發給具有本機終端、文件讀寫能力的 Codex 或其他 Agent。
 
 > 請幫我安裝 https://github.com/AFangTeam/PrintLab 。先讀 README.md、AGENTS.md 和 docs/AGENT_START.md，在本機建立長期工作區，啟動工作台並執行入門驗收。自動建立 Nora · 產品經理、Sarah · 3D 列印顧問、Mike · 工作流設計師、Chloe · 行銷與模型發布顧問與 Leo · 平面設計師獨立聊天，全部綁定同一工作區，讓它們讀取共同資料並分別介紹自己。瞭解我的印表機、材料與使用習慣，按 docs/ONBOARDING.md 接續設定，記錄實際建立狀態。第一件作品確定後再建立任務小組。第三方工具從原專案獨立安裝。需要設備資訊、登入或系統權限時告訴我具體操作。最後給我工作區路徑、工作台地址、角色入口、驗證結果和下一步。
@@ -106,3 +108,7 @@ PrintLab 原創原始碼和文件採用 **PolyForm Noncommercial 1.0.0**。允�
 原作者為 **AFangTeam / 阿方（Eric）**，專案地址為 <https://github.com/AFangTeam/PrintLab>。許可全文見 [LICENSE.md](LICENSE.md)，署名要求見 [NOTICE.txt](NOTICE.txt)。獨立安裝的第三方軟體遵循各自的許可。
 
 當前機型與驗證邊界見 [支援範圍](docs/MACHINE_SUPPORT.md)，發送與接續故障見 [排障指南](docs/TROUBLESHOOTING.md)。
+
+## v0.6.0 流程更新
+
+新增功能 CAD、外觀設計和既有模型匯入三條路線。使用 `archive-models` 歸檔原件，使用 `ingest-model` 匯入幾何並建立版本與預覽。Studio 診斷和已批准送印共用工作台適配器。詳見 [流程與遷移說明](docs/WORKFLOW_SYNC.md)。

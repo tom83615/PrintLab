@@ -6,9 +6,21 @@
 
 使用者決定製作後，用 `printlab shop confirm / sync` 把非列印配件匯入共享購物清單。核對規格、數量、庫存和作者說明。實際購買由使用者決定。
 
-## 外形與空間解釋
+## Choose a track
 
-新外形先生成幾款單張方案，使用者選定一款，再圍繞同款生成四套正、右、俯三視圖，選擇一整套。記錄圖片、hash、提示詞、使用者選擇與關鍵特徵。三視圖不一致時先修正，必要時用低細節空間草稿解釋遮擋。詳見 `image-to-print.md`。
+Select the simplest track that meets the requirements; record it in the project's brief or decisions. The tracks share the same project, revision, review and printing records.
+
+| Track | Use when | Preparation |
+| --- | --- | --- |
+| A — Functional CAD | Dimensions, mating interfaces or structural function determine the part | Confirm measurements, model the functional geometry, then show actual views and critical dimensions. AI concepts and four concept-view sets are unnecessary. |
+| B — Appearance and remix | The user is choosing a new shape or changing an existing model's appearance | Follow `image-to-print.md`: choose a shape and a spatial interpretation, or explicitly choose its function-first alternative. Protect required interfaces independently. |
+| C — Existing model | An external model will be used without geometry changes | Archive the original with its hash, source, author and known license; register the project and a controlled revision, then inspect it using the actual device/material configuration. No new concept selection is needed. |
+
+Continue a project's confirmed choices. A small dimensional or color adjustment does not automatically require another complete concept round; reassess the geometry, appearance and checks it actually affects. Source models, reference photos and generated concepts have different roles and should be labeled accordingly.
+
+## Shape and spatial interpretation
+
+For track B's standard route, generate comparable single-image concepts. The user selects one; then provide four sets of front, right and top views of that same design and let the user select a complete set. Save images, hashes, prompts, choices and key features. Resolve inconsistent views before proceeding. A low-detail spatial draft can clarify occlusion when needed. The optional function-first route validates interfaces before applying a confirmed style card; its explicit concept-view waiver never waives actual-model review. See `image-to-print.md`.
 
 ## 實際建模
 
@@ -20,6 +32,14 @@
 兩條路線都要用實際模型匯出三視圖並對照選定外形。未知尺寸註明假設，關鍵配合先核對。
 
 保留主腳本、參數、輸入、來源、毫米單位和匯出記錄。試模與成品呼叫相同介面幾何。變更共享參數後重建受影響文件。詳見 `cad-master-design.md`。
+
+## Existing originals and display assets
+
+Archive downloaded models by content hash, verify the copy and preserve the original download. Keep multi-file bundles intact. Record the archived path, SHA-256, source URL, author, version and known license under the project's `Sources/`; unknown provenance remains unknown. Use `printlab archive-models --source DIRECTORY` and its current `--help`, rather than assuming a fixed downloads or workspace path.
+
+`printlab ingest-model --help` imports STEP/STL/3MF geometry into a new revision and creates mesh checks, a GLB and real-model previews. **This is a geometry import:** it combines imported meshes and creates a geometry-only 3MF. It does not preserve an author's editable object/color assignments, material profiles, modifiers, plate layout or sliced G-code. Preserve the full original separately and use the controlled editable-project route when those features must be retained. STEP/STL dimensions must be checked; import success is not proof of the intended units or fit.
+
+Before final slicing or prepared registration, ensure `Exports/vNNN/model.glb` and `Preview/vNNN/cover.png` are present and usable for the current version. Missing display assets may be derived from that version's frozen geometry; do not replace existing model or slice bytes. Verify the displayed geometry and orientation. File existence/nonzero size alone does not prove that a preview matches the source or that an external dashboard loaded it.
 
 ## 配色與最終製作
 
@@ -41,7 +61,7 @@ H2C 已安裝 FTS 時，使用者偏好以左噴嘴的較大列印空間規劃�
 
 暫時不列印的任務可以加入待列印列表，記錄使用的版本、材料、配件、預計時間和用量。使用者主動啟動具體任務；不要求逐任務記錄材料/設備就緒/清板/列印授權確認。批准綁定文件 SHA 和印表機身份；檔案或身份改變時重新核對。實際設備離線、忙碌、故障或明確等待清板仍會阻擋設備發送。
 
-官方 Studio 使用同一個 PrintLab 任務記錄，預檢、預約一次發送、點選發送、讀回唯一任務名。助手只在支援的機型與介面範圍內執行，發送結果不明先對賬。每盤結束後完成實體取件與清板，再處理下一盤。詳見 `official-studio-dispatch.md` 與 `docs/PRINTING.md`。
+官方 Studio 使用同一個 PrintLab 任務記錄。先用 `studio-bridge diagnose` 檢查發送助手相容性。Windows 無 Bambuddy 時依官方 Studio 手動送印流程，由使用者直接按送出。助手只在支援的機型與介面範圍內執行，發送結果不明先對賬。每盤結束後完成實體取件與清板，再處理下一盤。詳見 `official-studio-dispatch.md` 與 `docs/PRINTING.md`。
 
 ## 實物回饋與接續
 

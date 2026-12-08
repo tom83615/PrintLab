@@ -153,11 +153,29 @@ def main():
                 page.screenshot(path=str(output / 'recovered-previews.png'), full_page=True, animations='disabled')
                 checked = []
                 for route, title in [('onboarding', '設定與團隊'), ('projects', '專案圖冊'), ('prepared', '待列印'),
-                                     ('history', '每一次列印，都在這裡。'), ('favorites', '靈感收藏'),
+                                     ('history', '列印歷史'), ('favorites', '靈感收藏'),
                                      ('shop', '購物清單'), ('library', '資料與經驗'), ('device', '設備與材料')]:
                     page.goto(base + '/#/' + route)
                     page.get_by_role('heading', name=title, exact=True).wait_for()
                     checked.append(route)
+                source_url = 'https://spool.example/print_history'
+                page.route('**/api/history', lambda route: route.fulfill(json={
+                    'state': 'current', 'provider': 'openspoolman', 'source_url': source_url,
+                    'counts': {'prints': 1},
+                    'items': [{'id': 'openspoolman-5', 'record_id': '5', 'name': '歷史測試模型',
+                               'created_at': '2026-12-08T11:30:00', 'record_type': 'cloud',
+                               'status': 'unresolved', 'origin': 'external', 'is_print_event': True}],
+                }))
+                page.goto(base + '/#/history')
+                expect(page.get_by_role('link', name='開啟 OpenSpoolMan 歷史')).to_have_attribute('href', source_url)
+                expect(page.get_by_text('記錄 #5 · cloud', exact=False)).to_be_visible()
+                expect(page.get_by_text('結果未確認', exact=True)).to_be_visible()
+                search = page.get_by_role('textbox', name='搜尋列印歷史')
+                search.fill('其他模型')
+                expect(page.get_by_role('heading', name='歷史測試模型')).to_have_count(0)
+                search.fill('5')
+                expect(page.get_by_role('heading', name='歷史測試模型')).to_be_visible()
+                page.unroute('**/api/history')
                 page.goto(base + '/#/onboarding')
                 page.get_by_role('heading', name='Sarah · 3D 列印顧問', exact=True).wait_for()
                 page.get_by_role('heading', name='Mike · 工作流設計師', exact=True).wait_for()

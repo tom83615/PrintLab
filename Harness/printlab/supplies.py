@@ -1,4 +1,4 @@
-"""Read inventory from Spoolman and planning snapshots from OpenSpoolMan."""
+"""Read inventory from Spoolman and printer data from OpenSpoolMan."""
 from __future__ import annotations
 
 from html.parser import HTMLParser
@@ -45,6 +45,67 @@ def _get(url):
         response = client.get(url)
         response.raise_for_status()
         return response
+
+
+class _OpenSpoolHistory(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.stack = []
+        self.closed = False
+        self.rows = {}
+        self.outside_cards = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        classes = set((attrs.get('class') or '').split())
+        inside, row, field, capture = self.stack[-1][1:] if self.stack else (False, None, None, None)
+        if tag == 'div' and 'print-history' in classes:
+            inside = True
+        if inside and tag == 'div' and (match := re.fullmatch(r'print_(\d+)', attrs.get('id') or '')):
+            if match[1] in self.rows:
+                raise ValueError('Duplicate OpenSpoolMan history ID')
+            row = self.rows[match[1]] = []
+        if row is not None and 'label-print-value' in classes:
+            field = {'label': [], 'value': [], 'depth': len(self.stack)}
+            row.append(field)
+        if field is not None and len(self.stack) == field['depth'] + 1:
+            if 'label-print-inline' in classes:
+                capture = field['label']
+            elif tag == 'div' and 'label-print-stacked' not in classes:
+                capture = field['value']
+        if tag in {'script', 'style'}:
+            inside, capture = False, None
+        if tag not in _VOID:
+            self.stack.append((tag, inside, row, field, capture))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                if self.stack[i][1] and (i == 0 or not self.stack[i - 1][1]):
+                    self.closed = True
+                del self.stack[i:]
+                break
+
+    def handle_data(self, data):
+        if self.stack and data.strip():
+            _, inside, row, _, capture = self.stack[-1]
+            if capture is not None:
+                capture.append(data)
+            elif inside and row is None:
+                self.outside_cards.append(data.strip())
+
+
+def print_history(url):
+    page = _OpenSpoolHistory()
+    page.feed(_get(url).text)
+    page.close()
+    empty_text = ' '.join(page.outside_cards).casefold().rstrip('.')
+    if not page.closed or (
+        not page.rows and empty_text not in {'', 'no print history', 'no print history found', 'no prints found'}
+    ):
+        raise ValueError('Unrecognized OpenSpoolMan history page')
+    return [(record_id, {''.join(f['label']).strip().rstrip(':').lower(): ''.join(f['value']).strip()
+                        for f in fields}) for record_id, fields in page.rows.items()]
 
 
 def _spoolman_rows(base):

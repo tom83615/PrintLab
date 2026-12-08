@@ -229,23 +229,61 @@ def detach_project(project_id):
     core.write_json(cache_path, cached)
 
 
+def _recent(cached, force):
+    stamp = timestamp(cached.get('updated_at'))
+    if force or not stamp:
+        return False
+    age = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(stamp)).total_seconds()
+    return 0 <= age < 30
+
+
+def _openspoolman_view(source, force):
+    path = core.runtime_root() / 'history/openspoolman.json'
+    url = source + '/print_history'
+    cached = core.read_json(path, {})
+    if cached.get('source_url') != url:
+        cached = {}
+    if _recent(cached, force):
+        return cached
+    result = {'provider': 'openspoolman', 'source_url': url}
+    try:
+        items = []
+        for record_id, fields in supplies.print_history(url):
+            date = dt.datetime.strptime(fields['date'], '%Y-%m-%d %H:%M:%S').isoformat()
+            name = fields['file']
+            if not name:
+                raise ValueError('OpenSpoolMan history record has no file name')
+            items.append({
+                'id': f'openspoolman-{record_id}', 'record_id': record_id, 'name': name,
+                'created_at': date, 'record_type': fields.get('type') or None,
+                'status': 'unresolved', 'origin': 'external', 'is_print_event': True,
+            })
+        items.sort(key=lambda row: row['created_at'], reverse=True)
+        result.update(state='current', stale=False, updated_at=core.now(), items=items,
+                      counts={'records': len(items), 'prints': len(items), 'external': len(items), 'linked': 0},
+                      coverage={'from': items[-1]['created_at'] if items else None})
+        core.write_json(path, result)
+        return result
+    except (httpx.HTTPError, core.WorkflowError, OSError, ValueError, KeyError):
+        return {**cached, 'provider': 'openspoolman', 'source_url': url, 'state': 'unavailable',
+                'stale': True, 'items': cached.get('items', []),
+                'message': ('無法同步 OpenSpoolMan 歷史，顯示上次成功讀取的記錄。' if cached
+                            else '無法讀取 OpenSpoolMan 歷史。')}
+
+
 def view(force=False, client_factory=None):
     cache_path = core.runtime_root() / 'history/latest.json'
     with core.lock('print-history'):
-        cached = core.read_json(cache_path, {})
         pid = core.config().get('printer_id')
         if type(pid) is not int and (source := supplies.sources().get('openspoolman_url')):
-            return {'state': 'external', 'provider': 'openspoolman', 'stale': False, 'items': [],
-                    'source_url': source + '/print_history',
-                    'message': '在 OpenSpoolMan 查看它已記錄的列印；這些記錄未匯入 PrintLab。'}
+            return _openspoolman_view(source, force)
         if type(pid) is not int:
             return {'state': 'unconfigured', 'stale': False, 'items': [],
                     'message': '連接 Bambuddy 並配置打印機後，這裡會顯示已捕獲的打印歷史。'}
+        cached = core.read_json(cache_path, {})
         if cached.get('printer_id') != pid:
             cached = {}
-        stamp = timestamp(cached.get('updated_at'))
-        age = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(stamp)).total_seconds() if stamp else None
-        if not force and age is not None and 0 <= age < 30:
+        if _recent(cached, force):
             return cached
         client = None
         try:

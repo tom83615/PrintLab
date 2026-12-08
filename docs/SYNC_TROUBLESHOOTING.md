@@ -4,7 +4,7 @@
 
 | 頁面或功能 | 當前來源 | 覆蓋範圍 |
 | --- | --- | --- |
-| 列印歷史和圖冊 | Bambuddy archives 與 print-log | Bambuddy 已儲存並可讀取的記錄，包含其捕獲的外部任務 |
+| 列印歷史和圖冊 | Bambuddy archives 與 print-log，或 OpenSpoolMan 歷史頁 | 已設定 Bambuddy 印表機時使用 Bambuddy 已儲存的記錄，其餘情形讀取已設定的 OpenSpoolMan 歷史頁 |
 | 靈感收藏 | 本機 Library/References/favorites.json 和 MakerWorld 同步快照 | 本機登記的收藏，以及已連線帳號的模型收藏 |
 | 安裝前的雲端列印歷史 | 本輪範圍外 | 本輪已取消帳號舊歷史匯入開發 |
 | MakerWorld 帳號收藏 | 所選站點的帳號收藏夾 | 帳號自己的預設與自訂收藏夾 |

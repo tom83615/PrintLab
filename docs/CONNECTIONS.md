@@ -33,7 +33,7 @@ Bambuddy 文件對較新韌體的完整第三方控制要求 LAN Only 與 Develo
 
 - `spoolman_url`：用 Spoolman 的 `/api/v1/spool` 讀取未封存料卷，供 `materials`、工作台及新設計的製造條件使用。餘量是台帳估算。新增料卷可以在工作台「管理庫存」開啟 Spoolman，或使用 `material-intake` 登記已確認的料卷。可先用 `--preview` 核對材料品項和重量，詳見 [首次設定](ONBOARDING.md)。
 - `openspoolman_url`：從 OpenSpoolMan 首頁辨識 AMS 與外掛料卷卡片。目前此部署未提供 OpenAPI 文件或印表機 REST 端點，工作台只讀取並解析首頁；本機讀取時間不代表來源遙測時間。資料僅用於設計準備，設備連線與實際重量須另外核對。頁面格式不支援或服務不可用時，工作台會顯示來源不可用。
-- 用 `printlab onboarding status --refresh` 讀回兩個來源。僅設定 OpenSpoolMan 時，「列印歷史」提供其原生歷史頁入口；PrintLab 不匯入或判定該頁的列印結果。既有 Bambuddy 列印預檢、任務對帳和歷史匯入仍使用原先的連接設定。
+- 用 `printlab onboarding status --refresh` 讀回兩個來源。未設定 Bambuddy 印表機時，「列印歷史」及圖冊會讀取 OpenSpoolMan 已保存的列印記錄，列印歷史也提供原始頁面連結。這些記錄的設備結果顯示為待核對。
 
 Windows 上使用官方 Studio 手動送印時，先在 `Runtime/config.json` 綁定 Studio 中已核實的印表機名稱、機型和序號，可使用 `printlab workspace studio-device --name "Bambu Lab H2C" --model "Bambu Lab H2C" --serial "<序號>" --expect-sha <workspace connection 顯示的 sha256>`。身份綁定僅用於確認任務目標，設備即時狀態以 Studio 顯示為準。使用者在 Studio 直接送出已核對的檔案。觀察到同名任務結果後，Agent 可用 `printlab reconcile <專案> <任務> --outcome <printing|completed|failed|cancelled> --task-name <任務名.gcode> --evidence <觀察內容> --source <觀察來源>` 登記。詳細步驟見 [Windows 列印](WINDOWS.md)。
 

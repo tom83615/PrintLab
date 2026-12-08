@@ -2,7 +2,7 @@ import json
 
 import httpx
 
-from printlab import core, history
+from printlab import core, history, supplies
 
 
 def archive(aid=1, **kw):
@@ -60,17 +60,69 @@ def test_pagination_and_identity_dedup(monkeypatch):
     assert len(history.pages(Client(), 'archives', 1)) == 3
 
 
-def test_openspoolman_history_is_linked_not_imported(tmp_path, monkeypatch):
+def test_openspoolman_history_reads_records_and_keeps_only_same_source_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(core, 'ROOT', tmp_path)
-    monkeypatch.setattr(core, 'config', lambda: {'printer_id': None,
-        'openspoolman_url': 'https://openspoolman2.local'})
+    config = {'printer_id': None, 'openspoolman_url': 'https://spool.example'}
+    monkeypatch.setattr(core, 'config', lambda: config)
+    url = 'https://spool.example/print_history'
 
+    def card(record_id, date):
+        return f'''<div id="print_{record_id}">
+            <div class="label-print-value"><span class="label-print-inline">Date:</span>
+                <div class="label-print-stacked">Date</div><div>{date}</div></div>
+            <div class="label-print-value"><span class="label-print-inline">File:</span>
+                <div class="label-print-stacked">File</div><div>Same &amp; <b>model</b></div></div>
+            <div class="label-print-value"><span class="label-print-inline">Type:</span>
+                <div class="label-print-stacked">Type</div><div>cloud</div></div>
+            <img src="/private/thumbnail.png"><a href="/private/spool">Assign Spool</a>
+        </div>'''
+
+    body = f'<div class="print-history">{card(7, "2026-12-08 10:30:00")}{card(8, "2026-12-08 11:30:00")}</div>'
+    calls = []
+
+    def get(source):
+        calls.append(source)
+        if body is None:
+            raise httpx.ConnectError('Connection refused')
+        return httpx.Response(200, text=body)
+
+    monkeypatch.setattr(supplies, '_get', get)
     result = history.view()
-
-    assert result['state'] == 'external'
+    assert result['state'] == 'current'
     assert result['provider'] == 'openspoolman'
-    assert result['items'] == []
-    assert result['source_url'] == 'https://openspoolman2.local/print_history'
+    assert result['source_url'] == url
+    assert result['counts']['prints'] == 2
+    assert 'completed' not in result['counts']
+    assert [row['record_id'] for row in result['items']] == ['8', '7']
+    assert result['items'][0] == {
+        'id': 'openspoolman-8', 'record_id': '8', 'name': 'Same & model',
+        'created_at': '2026-12-08T11:30:00', 'record_type': 'cloud',
+        'status': 'unresolved', 'origin': 'external', 'is_print_event': True,
+    }
+    assert history.view() == result
+    assert calls == [url]
+
+    body = '<h1>Login</h1>'
+    failed = history.view(force=True)
+    assert failed['stale'] and failed['state'] == 'unavailable'
+    assert failed['items'] == result['items']
+    body = None
+    assert history.view(force=True)['items'] == result['items']
+    config['openspoolman_url'] = 'https://other.example'
+    assert history.view(force=True)['items'] == []
+
+    body = '<div class="print-history"></div>'
+    empty = history.view(force=True)
+    assert empty['state'] == 'current' and empty['counts']['prints'] == 0
+
+    config['printer_id'] = 42
+    class Bambuddy:
+        def get(self, path):
+            assert 'printer_id=42' in path
+            return []
+        def close(self): pass
+    assert history.view(force=True, client_factory=Bambuddy)['printer_id'] == 42
+    assert calls[-1] == 'https://other.example/print_history'
 
 
 def test_archive_photo_is_verified_cached_and_rejects_paths(tmp_path, monkeypatch):

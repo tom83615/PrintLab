@@ -8,6 +8,10 @@
 
 所有相對路徑均以倉庫根目錄為基準。共享目錄是本機唯一長期工作區。示例專案 ID 必須替換為命令實際返回的 ID。
 
+## 共用設計配色
+
+規劃材料前，先執行 `printlab colors get PROJECT_ID`。依[設計配色流程](DESIGN_COLORS.md)使用工作區的 `colors_*` MCP 工具或 CLI 定義分件、依庫存提出配色，再讀回使用者已確認的設計。保留具名網格節點，幾何變更後重新檢查。確認配色只會儲存設計。 若使用 MCP，只設定此工作區並核對專案清單。
+
 ## 下載和安裝
 
 先識別作業系統。Windows 使用 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1` 安裝，使用同樣方式執行 `scripts/start.ps1` 啟動。以下 Bash 示例中的 `./Harness/bin/printlab` 在 PowerShell 中替換為 `powershell -NoProfile -ExecutionPolicy Bypass -File .\Harness\bin\printlab.ps1`，`Runtime/venv/bin/python` 替換為 `Runtime/venv/Scripts/python.exe`。Windows 完整步驟見 [Windows 指南](WINDOWS.md)。

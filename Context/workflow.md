@@ -43,6 +43,8 @@ Before final slicing or prepared registration, ensure `Exports/vNNN/model.glb` a
 
 ## 配色與最終製作
 
+規劃材料前，先執行 `printlab colors get PROJECT_ID`。依[設計配色流程](../docs/DESIGN_COLORS.md)使用工作區的 `colors_*` MCP 工具或 CLI 定義分件、依庫存提出配色，再讀回使用者已確認的設計。保留具名網格節點，幾何變更後重新檢查。確認配色只會儲存設計。
+
 讀當前耗材和實際裝槽狀態，結合使用者選擇安排配色、分件和表面質感。評估擺放、支撐接觸層、換色與總耗時。對有希望的方案實際切片比較，再選擇。詳見 `x2d-final-review.md`。
 
 讀取 Spoolman 匯入的線材透光值（`transmission_distance` / TD）。多色疊層、薄壁件、淺色高 TD 線材（如白／黃半透 PETG）包覆深色結構，或導光／透光浮雕在設計與切片前，須依實測 TD 評估外殼遮蓋厚度（`wall_loops`、`top/bottom_shell_layers`）、嵌色與內縮深度，以及是否應關閉 `flush_into_infill` 以防透底色或透出填充紋路；TD 缺值時維持待核實，不自行推估。

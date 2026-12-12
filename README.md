@@ -56,6 +56,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
 
 Windows 的工具路徑、驗證命令和官方 Studio 交接見 [Windows 指南](docs/WINDOWS.md)。
 
+## v0.7.0 · 專案建立與設計配色
+
+從「新想法」建立專案，或開啟既有專案後選擇「設計配色」，在 3D 模型上選取部件並試搭色票。也可透過 [MCP 或 CLI](docs/DESIGN_COLORS.md) 在建模前規劃分件與配色。
+
 ## 這支團隊怎樣配合
 
 - **Nora · 產品經理** 負責接收你的指令，進行需求規劃、工作拆解並將任務統籌指派給合適的團隊角色；嚴格不涉入實際執行，若缺乏合適人選時亦不自行完成，會主動向你徵求新增更多角色。
@@ -108,6 +112,10 @@ PrintLab 原創原始碼和文件採用 **PolyForm Noncommercial 1.0.0**。允�
 原作者為 **AFangTeam / 阿方（Eric）**，專案地址為 <https://github.com/AFangTeam/PrintLab>。許可全文見 [LICENSE.md](LICENSE.md)，署名要求見 [NOTICE.txt](NOTICE.txt)。獨立安裝的第三方軟體遵循各自的許可。
 
 當前機型與驗證邊界見 [支援範圍](docs/MACHINE_SUPPORT.md)，發送與接續故障見 [排障指南](docs/TROUBLESHOOTING.md)。
+
+## v0.6.1 · Studio 視窗復原
+
+macOS 的 Studio 助手能診斷隱藏視窗與輔助使用權限錯誤，並等待預覽載入完成。詳見[視窗診斷與復原指南](docs/STUDIO_COMPUTER_USE.md)。
 
 ## v0.6.0 流程更新
 

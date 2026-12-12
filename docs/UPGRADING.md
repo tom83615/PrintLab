@@ -22,6 +22,12 @@ Mac 執行 `bash scripts/setup.sh`。Windows 執行 `powershell -NoProfile -Exec
 
 升級前已核准的任務重新核對文件及設備。文件或材料映射變化時按當前任務重新確認。
 
+## Design colors in v0.7.0
+
+After rebuilding the workbench and restarting the server, open an existing project and choose **设计配色**. No bulk conversion is needed. The first edit creates `Review/colors.json` inside that project. Keep this file when moving a project or rolling back. The original models and slices remain unchanged.
+
+Run `./Harness/bin/printlab colors projects` and compare the project IDs with the gallery. For [MCP](DESIGN_COLORS.md), point the client to the same workspace and restart its connection. A fresh installation can try reference swatches with no printer configured. Check a new revision before carrying a design forward.
+
 ## Roll back
 
 停止新版工作台，儲存升級後新增的專案與任務記錄。在獨立目錄解壓舊版原始碼，用舊版安裝腳本重建依賴。先恢復到備份驗證目錄並核對 SHA-256，再遷移相應資料，檢查專案和設備連接。保留新版目錄以便找回新增記錄。

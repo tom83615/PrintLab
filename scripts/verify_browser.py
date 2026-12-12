@@ -277,7 +277,7 @@ def main():
                 page.goto(base + '/#/history')
                 expect(page.get_by_role('link', name='開啟 OpenSpoolMan 歷史')).to_have_attribute('href', source_url)
                 expect(page.get_by_text('記錄 #5 · cloud', exact=False)).to_be_visible()
-                expect(page.get_by_text('結果未確認', exact=True)).to_be_visible()
+                expect(page.locator('.history-record .status')).to_have_count(0)
                 search = page.get_by_role('textbox', name='搜尋列印歷史')
                 search.fill('其他模型')
                 expect(page.get_by_role('heading', name='歷史測試模型')).to_have_count(0)

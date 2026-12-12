@@ -23,7 +23,9 @@ export default function History({onNavigate}){
  <div className="history-list">{items.map(r=><article className="history-record" key={r.id}>
    {r.archive_photo_url?<div className="history-photo"><img src={r.archive_photo_url} alt="列印檔案照片" loading="lazy"/><span>檔案照片</span></div>:<div className="history-icon"><Printer size={24}/></div>}
    <div className="history-content">
-     <div className="history-title"><h2>{r.name}</h2><span className={`status ${r.status==='completed'?'positive':['failed','unresolved'].includes(r.status)?'attention':''}`}><span/>{openSpool?'結果未確認':states[r.status]||r.status}{r.progress!=null?` · ${r.progress}%`:''}</span></div>
+     <div className="history-title"><h2>{r.name}</h2>
+       {!openSpool&&<span className={`status ${r.status==='completed'?'positive':['failed','unresolved'].includes(r.status)?'attention':''}`}><span/>{states[r.status]||r.status}{r.progress!=null?` · ${r.progress}%`:''}</span>}
+     </div>
      <p className="history-meta">{when(r.started_at||r.created_at)} · {openSpool
        ? <>記錄 #{r.record_id}{r.record_type&&` · ${r.record_type}`}</>
        : <>{duration(r.duration_seconds)} · {r.origin==='linked_project'?'工作台關聯':'外部 / 未關聯'} · 檔案 #{r.archive_id??'未關聯'}</>}</p>

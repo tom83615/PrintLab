@@ -248,7 +248,7 @@ def _openspoolman_view(source, force):
     result = {'provider': 'openspoolman', 'source_url': url}
     try:
         items = []
-        for record_id, fields in supplies.print_history(url):
+        for record_id, fields, preview_path in supplies.print_history(url):
             date = dt.datetime.strptime(fields['date'], '%Y-%m-%d %H:%M:%S').isoformat()
             name = fields['file']
             if not name:
@@ -258,6 +258,8 @@ def _openspoolman_view(source, force):
                 'created_at': date, 'record_type': fields.get('type') or None,
                 'status': 'unresolved', 'origin': 'external', 'is_print_event': True,
             })
+            if preview_path:
+                items[-1]['model_preview'] = {'url': source + preview_path}
         items.sort(key=lambda row: row['created_at'], reverse=True)
         result.update(state='current', stale=False, updated_at=core.now(), items=items,
                       counts={'records': len(items), 'prints': len(items), 'external': len(items), 'linked': 0},

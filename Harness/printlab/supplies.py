@@ -53,6 +53,7 @@ class _OpenSpoolHistory(HTMLParser):
         self.stack = []
         self.closed = False
         self.rows = {}
+        self.previews = {}
         self.outside_cards = []
 
     def handle_starttag(self, tag, attrs):
@@ -64,10 +65,15 @@ class _OpenSpoolHistory(HTMLParser):
         if inside and tag == 'div' and (match := re.fullmatch(r'print_(\d+)', attrs.get('id') or '')):
             if match[1] in self.rows:
                 raise ValueError('Duplicate OpenSpoolMan history ID')
-            row = self.rows[match[1]] = []
+            row = match[1]
+            self.rows[row] = []
+        if inside and row is not None and tag == 'img':
+            src = attrs.get('src') or ''
+            if re.fullmatch(r'/static/prints/[\w.-]+\.(?:png|jpe?g|webp)', src, re.IGNORECASE):
+                self.previews.setdefault(row, src)
         if row is not None and 'label-print-value' in classes:
             field = {'label': [], 'value': [], 'depth': len(self.stack)}
-            row.append(field)
+            self.rows[row].append(field)
         if field is not None and len(self.stack) == field['depth'] + 1:
             if 'label-print-inline' in classes:
                 capture = field['label']
@@ -105,7 +111,8 @@ def print_history(url):
     ):
         raise ValueError('Unrecognized OpenSpoolMan history page')
     return [(record_id, {''.join(f['label']).strip().rstrip(':').lower(): ''.join(f['value']).strip()
-                        for f in fields}) for record_id, fields in page.rows.items()]
+                        for f in fields}, page.previews.get(record_id))
+            for record_id, fields in page.rows.items()]
 
 
 def _spoolman_rows(base):

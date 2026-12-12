@@ -66,7 +66,7 @@ def test_openspoolman_history_reads_records_and_keeps_only_same_source_cache(tmp
     monkeypatch.setattr(core, 'config', lambda: config)
     url = 'https://spool.example/print_history'
 
-    def card(record_id, date):
+    def card(record_id, date, preview_path):
         return f'''<div id="print_{record_id}">
             <div class="label-print-value"><span class="label-print-inline">Date:</span>
                 <div class="label-print-stacked">Date</div><div>{date}</div></div>
@@ -74,10 +74,14 @@ def test_openspoolman_history_reads_records_and_keeps_only_same_source_cache(tmp
                 <div class="label-print-stacked">File</div><div>Same &amp; <b>model</b></div></div>
             <div class="label-print-value"><span class="label-print-inline">Type:</span>
                 <div class="label-print-stacked">Type</div><div>cloud</div></div>
-            <img src="/private/thumbnail.png"><a href="/private/spool">Assign Spool</a>
+            <img src="{preview_path}"><a href="/private/spool">Assign Spool</a>
         </div>'''
 
-    body = f'<div class="print-history">{card(7, "2026-12-08 10:30:00")}{card(8, "2026-12-08 11:30:00")}</div>'
+    body = '<div class="print-history">' + ''.join((
+        card(6, '2026-12-08 09:30:00', '//other.example/static/prints/6.png'),
+        card(7, '2026-12-08 10:30:00', '/static/prints/plate-1.png'),
+        card(8, '2026-12-08 11:30:00', '/static/prints/plate-2.png'),
+    )) + '</div>'
     calls = []
 
     def get(source):
@@ -91,14 +95,17 @@ def test_openspoolman_history_reads_records_and_keeps_only_same_source_cache(tmp
     assert result['state'] == 'current'
     assert result['provider'] == 'openspoolman'
     assert result['source_url'] == url
-    assert result['counts']['prints'] == 2
+    assert result['counts']['prints'] == 3
     assert 'completed' not in result['counts']
-    assert [row['record_id'] for row in result['items']] == ['8', '7']
+    assert [row['record_id'] for row in result['items']] == ['8', '7', '6']
     assert result['items'][0] == {
         'id': 'openspoolman-8', 'record_id': '8', 'name': 'Same & model',
         'created_at': '2026-12-08T11:30:00', 'record_type': 'cloud',
         'status': 'unresolved', 'origin': 'external', 'is_print_event': True,
+        'model_preview': {'url': 'https://spool.example/static/prints/plate-2.png'},
     }
+    assert result['items'][1]['model_preview']['url'] == 'https://spool.example/static/prints/plate-1.png'
+    assert 'model_preview' not in result['items'][2]
     assert history.view() == result
     assert calls == [url]
 

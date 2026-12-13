@@ -236,6 +236,8 @@ def current_attempt(p, project=None, jobs=None):
     p = p if isinstance(p, Path) else project_path(p)
     project = project if project is not None else read_json(p / "project.json")
     jobs = jobs if jobs is not None else [read_json(f,{}) for f in (p / "Print").glob("*/job.json")]
+    revision = project.get("current_revision")
+    jobs = [job for job in jobs if revision and job.get("revision") == revision]
     selected = project.get("current_job_id")
     if selected:
         return next((j for j in jobs if j.get("id") == selected), None)

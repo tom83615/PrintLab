@@ -54,6 +54,27 @@ def test_stale_plate_fact_is_not_extended_by_new_print_approval(workspace):
     assert confirmation.card('P001','Jtest',DEVICE)['can_approve']
 
 
+def test_old_revision_attempt_remains_history(workspace):
+    p, jd = workspace
+    project = core.read_json(p / 'project.json')
+    project.update(current_revision='v099', current_job_id='Jtest', status='completed')
+    core.write_json(p / 'project.json', project)
+
+    detail = core.detail('P001')
+    assert detail['current_attempt'] is None
+    assert [job['id'] for job in detail['prints']] == ['Jtest']
+    assert confirmation.card('P001', device=DEVICE)['job_id'] is None
+    assert confirmation.card('P001', 'Jtest', DEVICE)['job_id'] == 'Jtest'
+
+    project.pop('current_job_id')
+    core.write_json(p / 'project.json', project)
+    assert core.current_attempt(p) is None
+    active = {**core.read_json(jd / 'job.json'), 'id': 'Jactive',
+              'revision': 'v099', 'created_at': '2000-01-01T00:00:00Z'}
+    core.write_json(p / 'Print/Jactive/job.json', active)
+    assert core.current_attempt(p)['id'] == 'Jactive'
+
+
 def test_new_attempt_is_current_and_dispatched_card_never_reasks(workspace):
     p,jd=workspace
     job=core.read_json(jd/'job.json');job.update(state='printing',created_at='2026-10-25T02:00:00Z');core.write_json(jd/'job.json',job)

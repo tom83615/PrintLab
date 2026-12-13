@@ -91,3 +91,14 @@ Windows 無 Bambuddy 的官方 Studio 路線 SHALL 允許使用者以 Studio 直
 
 - **WHEN** 已有相符的舊版手動送印回執且提供了精確 Studio 任務觀察
 - **THEN** PrintLab SHALL 允許在原紀錄上對帳
+
+### Requirement: 當前列印任務須符合專案版本
+工作台 SHALL 只將當前模型版本的任務選為預設當前任務，並保留歷史任務的查閱方式。
+
+#### Scenario: 指標指向舊版任務
+- **WHEN** 專案指標指向舊版任務
+- **THEN** 工作台不將該任務顯示為當前任務
+
+#### Scenario: 舊專案缺少明確指標
+- **WHEN** 專案缺少任務指標
+- **THEN** 工作台在當前版本的任務中選取最新一筆，如無符合條件者則不選取

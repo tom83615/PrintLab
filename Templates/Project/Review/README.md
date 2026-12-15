@@ -5,7 +5,7 @@
 
 ## 列印前製作審查
 
-每個最終模型按 `Context/x2d-final-review.md` 做一次製作Review，填寫本目錄 `x2d-final-review.md` 模板並保留實際模型/切片證據。模板未填寫不算已審查，實物覆盤與列印前審查分別記錄。
+每個最終模型按 `Context/printer-final-review.md` 做一次製作Review，填寫本目錄 `printer-final-review.md` 模板並保留實際模型/切片證據。模板未填寫不算已審查，實物覆盤與列印前審查分別記錄。
 
 ## 每輪選圖歸檔
 

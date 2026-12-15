@@ -22,7 +22,7 @@ Follow [UPGRADING.md](UPGRADING.md), preserve a verified backup and compare cust
 
 The native workbench route targets X2D and depends on the separately installed, hash-locked helper/toolchain and supported device configuration. The public package does not bundle that native toolchain; missing dependencies block native sending, with Studio remaining a supported-combination fallback. Public source availability or passing offline tests does not prove that a user's printer has accepted a job. Studio automation also remains bounded by its supported operating system, version, language, model and feeding combination. Never switch routes after an uncertain send merely to try another tool.
 
-The filename `x2d-final-review.md` remains for compatibility, but its general template now evaluates the actual machine and marks unavailable multi-nozzle/feeder features not applicable. Existing user preferences remain independent of this shared template.
+This fork has renamed upstream `Context/x2d-final-review.md` and `Templates/Project/Review/x2d-final-review.md` to the machine-neutral `Context/printer-final-review.md` and `Templates/Project/Review/printer-final-review.md`, which evaluate the actual machine and mark unavailable multi-nozzle/feeder features not applicable. When merging future upstream updates, port substantive changes from upstream `x2d-final-review.md` files into `printer-final-review.md` without restoring the legacy filenames (see `openspec/specs/upstream-release-integration/spec.md` for the merge mapping). Existing user preferences remain independent of this shared template.
 
 ## Model import setup and preview recovery
 

@@ -1,6 +1,6 @@
 # 最終製作 Review
 
-模型完成後，在同一次 Review 中核對品質、可靠性和總成本，使用 `Templates/Project/Review/x2d-final-review.md`。
+模型完成後，在同一次 Review 中核對品質、可靠性和總成本，使用 `Templates/Project/Review/printer-final-review.md`。
 
 1. 對照已確認外形、介面、握感與表面要求。
 2. 核對本機噴嘴、材料（含 Spoolman 透光值 TD）、AMS/外掛、板型和切片設定；高 TD 淺色覆蓋深色結構或低填充時，檢核外牆圈數、頂底層厚度與是否關閉沖刷進填充以防透底色。

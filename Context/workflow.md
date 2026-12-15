@@ -39,7 +39,15 @@ Archive downloaded models by content hash, verify the copy and preserve the orig
 
 `printlab ingest-model --help` imports STEP/STL/3MF geometry into a new revision and creates mesh checks, a GLB and real-model previews. **This is a geometry import:** it combines imported meshes and creates a geometry-only 3MF. It does not preserve an author's editable object/color assignments, material profiles, modifiers, plate layout or sliced G-code. Preserve the full original separately and use the controlled editable-project route when those features must be retained. STEP/STL dimensions must be checked; import success is not proof of the intended units or fit.
 
-Before final slicing or prepared registration, ensure `Exports/vNNN/model.glb` and `Preview/vNNN/cover.png` are present and usable for the current version. Missing display assets may be derived from that version's frozen geometry; do not replace existing model or slice bytes. Verify the displayed geometry and orientation. File existence/nonzero size alone does not prove that a preview matches the source or that an external dashboard loaded it.
+## 版本交付必填檢查
+
+CAD、Blender 或匯入模型每次交付可供檢視的新版本時，交付者須在交接記錄填寫以下三項。正式切片或登記待列印前，再依切片使用的版本核對一次。
+
+- 目前版本：讀回 `project.json` 的 `current_revision`，確認與交付版本一致。
+- 封面與三維預覽：核對 `Preview/<版本>/cover.png` 和 `Exports/<版本>/model.glb`，確認開啟後的幾何與方向符合該版本。可將同版既有渲染另存為 `cover.png`，保留原圖。
+- 正式版圖冊：記錄檢查時間、專案 ID 和結果。確認正式版專案 API 回傳同版 `cover_url`，且該 URL 能載入並解碼為圖片。若實際開啟圖冊，另記錄卡片是否顯示。
+
+缺項先補齊再標記交付檢查通過。若受阻，在交接明列缺項與原因。尚未交付任何模型的想法階段可保留空版本。
 
 ## 配色與最終製作
 

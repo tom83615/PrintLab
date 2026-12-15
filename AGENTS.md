@@ -57,10 +57,11 @@ Nora（產品經理）負責接收使用者指令、進行規劃拆解並將任�
 
 ## Git 分支與推送
 
-- 所有開發提交一律建立在 `tom83615` 分支。
+- 所有開發提交一律建立在 `tom83615` 分支；不得在 `main` 建立開發提交或執行非 fast-forward 的強制推送。
+- 將本機與 `origin` 的 `main` 分支以 fast-forward 方式同步至 `upstream/main`（不得含本機額外提交或強制覆寫）視為合法動作。
 - 只可推送至 GitHub 使用者 `tom83615` 名下的倉庫。
 - `git@github.com:AFangTeam/PrintLab.git` 僅作為讀取用 upstream；絕對禁止向 `github.com/AFangTeam` 推送。
-- 推送前確認目前分支為 `tom83615`，且目的地是 `github.com/tom83615`。
+- 推送前確認目的地是 `github.com/tom83615`，且來源分支為 `tom83615`，或是僅由 `upstream/main` fast-forward 同步而來的 `main`。
 
 ## 設計與列印
 

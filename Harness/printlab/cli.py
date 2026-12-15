@@ -236,6 +236,13 @@ def parser():
     route.add_argument('--feeding', choices=['ams', 'external', 'unknown'], default='unknown')
     route.add_argument('--bambuddy-permission', choices=['unknown', 'granted', 'declined'], default='unknown')
     route.add_argument('--keep-cloud', action='store_true', help='User explicitly wants to preserve cloud functions')
+    lan_parser = sub.add_parser('lan', help='Read-only H2C LAN Direct diagnostics and preflight; never sends prints')
+    lan_commands = lan_parser.add_subparsers(dest='lan_command', required=True)
+    lan_commands.add_parser('status', help='Read-only H2C MQTTS status snapshot')
+    lan_commands.add_parser('probe', help='Read-only H2C MQTTS + Implicit FTPS directory probe')
+    lan_check = lan_commands.add_parser('check', help='Read-only H2C LAN preflight for an exact job; never uploads or prints')
+    lan_check.add_argument('project')
+    lan_check.add_argument('job')
     sub.add_parser("doctor")
     r = sub.add_parser("review")
     r.add_argument("project")
@@ -537,6 +544,14 @@ def main(argv=None):
             from . import dispatch_plan
             result = dispatch_plan.plan(model=a.model, feeding=a.feeding,
                 permission=a.bambuddy_permission, keep_cloud=a.keep_cloud)
+        elif a.command == 'lan':
+            from . import bambu_lan
+            if a.lan_command == 'status':
+                result = bambu_lan.device()
+            elif a.lan_command == 'probe':
+                result = bambu_lan.probe()
+            else:
+                result = bambu_lan.check(a.project, a.job)
         elif a.command == 'history-recover':
             from . import preview_recovery
             result = preview_recovery.recover(printer_id=a.printer_id, cache_dir=a.cache_dir,

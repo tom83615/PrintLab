@@ -36,6 +36,15 @@ def plan(*, model=None, feeding='unknown', permission='unknown', keep_cloud=Fals
         result.update(next_step='confirm_missing_facts',
                       reasons=['讀取已有記錄，補齊機型和本次供料方式；不能把檢測到 AMS 當作選用 AMS。'])
         return result
+    from . import bambu_lan
+    if (machine_profiles.model_id(model) == 'H2C' and bambu_lan.is_configured()
+            and permission != 'declined' and not keep_cloud):
+        result.update(preferred_route='bambu_lan', next_step='check_lan_readonly')
+        result['reasons'] = ['本版支援 H2C 純標準庫區網直連（Implicit FTPS 990 + MQTTS 8883，免 Bambuddy）；送印前仍須離線稽核、核對機台 Developer Mode 與實機狀態。']
+        result['permissions_to_recommend'] = [
+            '確認 H2C 機台端已開啟 LAN Only + Developer Mode，並於首次送印前取得單次批准。',
+        ]
+        return result
     issues = queue_adapter_issues(model, feeding == 'ams')
     if issues or permission == 'declined' or keep_cloud:
         result.update(preferred_route='official_studio', next_step='prepare_studio_fallback')

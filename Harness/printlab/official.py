@@ -57,7 +57,7 @@ def prepare(pid, jid):
         if (old_dir/'dispatch.json').exists() or old.get('state') not in {'approved','awaiting_approval'}:
             raise core.WorkflowError('Only an undispatched prepared task can be copied for Studio')
         core.job_fingerprint(p, old_dir, old)
-        if old.get('mapping',{}).get('transport') not in {'bambu_native','bambu_studio'}:
+        if old.get('mapping',{}).get('transport') not in {'bambu_native','bambu_studio','bambu_lan'}:
             raise core.WorkflowError('Unsupported source route')
         new_id = 'J'+dt.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6]
         jd = p/'Print'/new_id
@@ -75,6 +75,13 @@ def prepare(pid, jid):
         job.update(id=new_id, state='awaiting_approval', created_at=core.now(), updated_at=core.now(),
                    artifact=artifact, artifact_sha256=core.digest(jd/artifact))
         job['mapping'] = core.print_material_mapping({**job['mapping'], 'transport': 'bambu_studio'})
+        if old.get('printer_provider') == 'bambu_lan':
+            job.pop('lan_device_binding', None)
+            provider = core.printer_provider()
+            job['printer_provider'] = provider
+            job['printer_id'] = core.selected_printer_id()
+            job['studio_device_binding'] = core.studio_device_binding() if provider == 'official_studio' else None
+            job['bambuddy_url'] = core.config().get('bambuddy_url') if provider == 'bambuddy' else None
         job['official_copy_of']={'job_id':jid,'artifact_sha256':old['artifact_sha256']}
         core.write_json(jd/'job.json',job)
         core.job_fingerprint(p,jd,job)

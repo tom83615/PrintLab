@@ -40,6 +40,8 @@ def slot_label(slot):
         return '左主外掛'
     if slot == 255:
         return '右輔外掛'
+    if type(slot) is int and 128 <= slot <= 135:
+        return f'AMS HT {slot - 127}'
     if type(slot) is int and 0 <= slot < 104:
         return f'{chr(65 + slot // 4)}{slot % 4 + 1}'
     return '槽位待核實'
@@ -335,6 +337,65 @@ def check(pid, jid, *, client=None, inspector=None):
             raise core.WorkflowError('獨立刀路檢查失敗')
         return value
     inspection = probe('gcode', '刀路與啟動指令', file_checks, '刀路、載料和溫度指令檢查通過', '刀路、啟動指令或用料數據未通過檢查')
+    if job.get('printer_provider') == 'bambu_lan':
+        from . import bambu_lan
+        binding = core.lan_device_binding()
+        lan_status = None
+        try:
+            probe_res = bambu_lan.probe(check_ftps=False)
+            lan_status = probe_res['status']
+            record('connection', '實時區網設備連接', True, '已透過 MQTTS 讀取 H2C 實時狀態', '無法讀取 H2C 區網遙測')
+        except Exception:
+            record('connection', '實時區網設備連接', False, '', '無法透過區網讀取 H2C 實時狀態')
+        if isinstance(lan_status, dict):
+            fresh = lan_status.get('fresh') is True
+            record('freshness', '狀態新鮮度', fresh, 'H2C 區網遙測在 30 秒內', 'H2C 區網遙測過期或時間未知')
+            id_ok = bool(binding and lan_status.get('serial') == binding.get('lan_printer_serial')
+                         and job.get('lan_device_binding') == binding and lan_status.get('model_id') == 'H2C')
+            record('identity', '目標設備', id_ok, 'H2C 序號與機型一致', 'H2C 序號或機型不匹配')
+            record('idle', '設備空閒', lan_status.get('state') in {'IDLE', 'FINISH'}, '設備空閒或已結束上一盤', '設備正在工作、暫停或故障中')
+            record('diagnostics', '設備故障', not lan_status.get('hms_errors') and lan_status.get('print_error') == 0,
+                   '沒有活動故障報告', '設備有活動 HMS 或 print_error 故障')
+            temps = lan_status.get('temperatures') or {}
+            quiet = (isinstance(temps, dict) and all(k in temps for k in ('bed_target', 'nozzle_target'))
+                     and _number(temps.get('bed_target')) == 0 and _number(temps.get('nozzle_target')) == 0
+                     and all(e.get('target') in (None, 0, 0.0) for e in temps.get('extruders') or []))
+            record('heaters', '加熱與其他作業', quiet, '沒有正在執行的加熱目標', '設備正在加熱或目標溫度未知')
+            if bindings and fresh:
+                def check_lan_ready():
+                    lan_inspector = (lambda jd_, job_: inspector(jd_, job_, 'inspect')) if inspector is not None else None
+                    package_info = bambu_lan.inspect_package(jd, job, inspector=lan_inspector)
+                    # Re-hydrate trays_by_slot via normalize helper or pass full status from probe; probe stripped trays_by_slot.
+                    # Re-check active nozzles & slots using lan_status ams/vt_tray maps:
+                    trays_by_slot = {}
+                    for unit in lan_status.get('ams') or []:
+                        for tray in unit.get('tray') or []:
+                            if type(tray.get('global_slot')) is int:
+                                trays_by_slot[tray['global_slot']] = tray
+                    for tray in lan_status.get('vt_tray') or []:
+                        if type(tray.get('global_slot')) is int:
+                            trays_by_slot[tray['global_slot']] = tray
+                    bambu_lan.validate_live_ready({**lan_status, 'trays_by_slot': trays_by_slot}, jd, job, package_info)
+                    return True
+                probe('slots', '噴嘴與設備料槽', check_lan_ready, '雙噴嘴與區網料槽狀態一致', '噴嘴規格或料槽材料不符')
+            else:
+                record('slots', '噴嘴與設備料槽', False, '', '文件或實時數據未通過，無法核驗料槽')
+        physical_plate = core.read_json(core.DEVICE_CARD, {}).get('user_confirmed', {}).get('build_plate_description')
+        record('plate_type', '打印板類型', physical_plate == job.get('requested_bed_type') == job.get('curr_bed_type'),
+               '切片與已確認的打印板類型一致，仍需確認板面乾淨', '切片板型與當前設備卡不一致或未確認')
+        probe('active_receipts', '歷史發送結果', lambda: (bambuddy.ensure_no_active_dispatches(jd), True)[1],
+              '沒有其他活動或結果不明的發送記錄', '有其他正在執行或結果不明的記錄，需先對帳，不能重複發送')
+        blockers = [c for c in checks if c['status'] == 'blocked']
+        return {'project_id': entry['project_id'], 'job_id': jid, 'fingerprint': fingerprint, 'checked_at': core.now(),
+                'ready': not blockers, 'checks': checks, 'blockers': blockers, 'materials': quantities,
+                'transport': {'kind': 'bambu_lan', 'developer_mode': None,
+                              'sdcard': (lan_status or {}).get('sdcard'),
+                              'independent_dispatch_verified': False,
+                              'message': '將由 H2C 區網直連通道單次發送；首次送印時驗證機台 Developer Mode。'},
+                'device': {'id': job.get('printer_id'), 'name': (lan_status or {}).get('model'),
+                           'state': (lan_status or {}).get('state'), 'current_print': (lan_status or {}).get('subtask_name')},
+                'plate_confirmation_required': False, 'executed': False, 'automatic_start': False,
+                'quantity_note': '區網直連不假設非 RFID 餘量百分比；實際可用克重須人工確認。'}
     if job.get('printer_provider') == 'official_studio':
         binding = core.studio_device_binding()
         record('identity', '本機 Studio 印表機身份', bool(binding and job.get('studio_device_binding') == binding),

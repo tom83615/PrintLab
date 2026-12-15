@@ -140,14 +140,21 @@ def update_device(changes, source, expected_sha256):
 
 
 def connection():
+    from . import bambu_lan
     path = core.safe_path(core.runtime_root(), 'config.json', require_file=False)
     cfg = core.config()
+    try:
+        lan_binding = bambu_lan.public_binding()
+    except core.WorkflowError:
+        lan_binding = None
     return {'sha256': core.digest(path) if path.is_file() else None,
             'bambuddy_url': cfg.get('bambuddy_url'), 'printer_id': cfg.get('printer_id'),
             'spoolman_url': cfg.get('spoolman_url'), 'openspoolman_url': cfg.get('openspoolman_url'),
             'studio_printer_name': cfg.get('studio_printer_name'),
             'studio_printer_model': cfg.get('studio_printer_model'),
-            'studio_printer_serial': cfg.get('studio_printer_serial')}
+            'studio_printer_serial': cfg.get('studio_printer_serial'),
+            'lan_direct_configured': lan_binding is not None,
+            'lan_device_binding': lan_binding}
 
 
 def configure_studio_device(name, model, serial, expected_sha256):

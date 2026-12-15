@@ -37,6 +37,9 @@ def latest_operation(pid, jid):
 
 def capability(report):
     kind = report.get('transport', {}).get('kind')
+    if kind == 'bambu_lan':
+        from . import lan_sender
+        return lan_sender.capability(report)
     if kind == 'bambuddy_queue':
         from . import queue_sender
         return queue_sender.capability(report)
@@ -163,7 +166,10 @@ def _run(op):
         core.write_json(path, op)
         from . import studio_bridge
         try:
-            if result['transport'].get('kind') == 'bambuddy_queue':
+            if result['transport'].get('kind') == 'bambu_lan':
+                from . import lan_sender
+                result = lan_sender.dispatch(pid, jid)
+            elif result['transport'].get('kind') == 'bambuddy_queue':
                 from . import queue_sender
                 result = queue_sender.dispatch(pid, jid)
             elif result['transport'].get('kind') == 'bambu_native':

@@ -124,6 +124,11 @@ def studio_device_binding():
             ('studio_printer_name', 'studio_printer_model', 'studio_printer_serial')}
 
 
+def lan_device_binding():
+    from . import bambu_lan
+    return bambu_lan.public_binding()
+
+
 def safe_path(base: Path, rel: str, require_file=True):
     if not rel or "\x00" in rel or Path(rel).is_absolute():
         raise WorkflowError("Invalid relative path")
@@ -583,17 +588,31 @@ def print_configuration_issues(job):
     issues = []
     if job.get("printer_id") is None:
         issues.append("未綁定實際打印機")
-    if job.get('printer_provider') == 'official_studio':
+    mapping = job.get("mapping", {})
+    if job.get('printer_provider') == 'bambu_lan':
+        binding = lan_device_binding()
+        if binding is None or job.get('lan_device_binding') != binding or job.get('printer_id') != f"lan:{binding['lan_printer_serial']}":
+            issues.append('H2C 區網直連設備身份未設定或與任務不符')
+        elif job.get('sliced_printer_model') and machine_profiles.model_id(job['sliced_printer_model']) != 'H2C':
+            issues.append('切片機型與 H2C 區網直連設備機型不符')
+        if mapping.get('transport') != 'bambu_lan':
+            issues.append('未選擇 H2C 區網直連通道')
+        if mapping.get('remote_dir', '/') not in {'/', '/cache'}:
+            issues.append("H2C 區網直連 remote_dir 僅支援 '/' 或 '/cache'")
+    elif job.get('printer_provider') == 'official_studio':
         binding = studio_device_binding()
         if binding is None or job.get('studio_device_binding') != binding:
             issues.append('官方 Studio 印表機身份未設定或與任務不符')
         elif job.get('sliced_printer_model') and binding['studio_printer_model'].casefold() != str(job['sliced_printer_model']).casefold():
             issues.append('切片機型與本機 Studio 印表機機型不符')
-    mapping = job.get("mapping", {})
-    if job.get('printer_provider') == 'official_studio' and mapping.get('transport') != 'bambu_studio':
-        issues.append('未選擇官方 Bambu Studio 手動交接路線')
+        if mapping.get('transport') != 'bambu_studio':
+            issues.append('未選擇官方 Bambu Studio 手動交接路線')
     if not mapping.get("ams_mapping"):
         issues.append("缺少切片耗材料槽資料")
+    elif job.get('printer_provider') == 'bambu_lan':
+        slots = mapping.get("ams_mapping")
+        if not isinstance(slots, list) or any(type(s) is not int or not (s == -1 or 0 <= s <= 15 or 128 <= s <= 135 or s in (254, 255)) for s in slots):
+            issues.append("H2C 區網直連耗材料槽編號無效")
     card = read_json(DEVICE_CARD, {})
     model = card.get('user_confirmed', {}).get('model') or card.get('model')
     if model and job.get('sliced_printer_model') and machine_profiles.model_id(model) != machine_profiles.model_id(job['sliced_printer_model']):
@@ -770,11 +789,22 @@ def slice_project(pid, machine, process, filaments, revision=None, plate=1, mapp
             source = derived
         out = jd / "job.gcode.3mf"
         command = [str(Path(slicer).absolute()), "--load-settings", ";".join(map(str, copied[:2])), "--load-filaments", ";".join(map(str, copied[2:])), "--arrange", "0" if preserve_layout else "1", "--slice", "1", "--export-3mf", str(out), str(source)]
-        provider = printer_provider()
-        identity = studio_device_binding() if provider == 'official_studio' else None
-        job = {"id": jid, "project_id": read_json(p / "project.json")["id"], "revision": revision, "state": "slicing", "created_at": now(), "plate": plate, "mapping": mapping or {}, "source_hashes": revision_files(p, revision), "profile_hashes": {str(x.relative_to(jd)): digest(x) for x in (jd / "Profiles").iterdir()}, "slicer_path": slicer, "slicer_sha256": digest(Path(slicer)), "printer_id": selected_printer_id(), "printer_provider": provider,
+        if (mapping or {}).get("transport") == "bambu_lan":
+            lan_binding = lan_device_binding()
+            provider = "bambu_lan"
+            printer_id = f"lan:{lan_binding['lan_printer_serial']}" if lan_binding else None
+            identity = None
+            bambuddy_endpoint = None
+        else:
+            provider = printer_provider()
+            printer_id = selected_printer_id()
+            identity = studio_device_binding() if provider == 'official_studio' else None
+            lan_binding = None
+            bambuddy_endpoint = config().get("bambuddy_url") if provider == 'bambuddy' else None
+        job = {"id": jid, "project_id": read_json(p / "project.json")["id"], "revision": revision, "state": "slicing", "created_at": now(), "plate": plate, "mapping": mapping or {}, "source_hashes": revision_files(p, revision), "profile_hashes": {str(x.relative_to(jd)): digest(x) for x in (jd / "Profiles").iterdir()}, "slicer_path": slicer, "slicer_sha256": digest(Path(slicer)), "printer_id": printer_id, "printer_provider": provider,
                 "studio_device_binding": identity,
-                "bambuddy_url": config().get("bambuddy_url") if provider == 'bambuddy' else None,
+                "lan_device_binding": lan_binding,
+                "bambuddy_url": bambuddy_endpoint,
                 "artifact": "job.gcode.3mf"}
         job["requested_bed_type"] = bed_type
         job["preserve_layout"] = preserve_layout
@@ -842,16 +872,24 @@ def job_fingerprint(p, jd, job):
     actual_sha = digest(safe_path(jd, job["artifact"]))
     if actual_sha != job.get("artifact_sha256"):
         raise WorkflowError("Sliced file changed; approval is stale")
-    if job.get("printer_id") != selected_printer_id():
-        raise WorkflowError("Target printer changed; re-slice for the current device")
-    if job.get('printer_provider') == 'official_studio':
-        if job.get('studio_device_binding') != studio_device_binding():
-            raise WorkflowError('Studio printer identity changed; prepare a new task')
-    elif job.get("bambuddy_url") != config().get("bambuddy_url"):
-        raise WorkflowError("Printer service endpoint changed; approval is stale")
+    if job.get('printer_provider') == 'bambu_lan':
+        lan_binding = lan_device_binding()
+        expected_pid = f"lan:{lan_binding['lan_printer_serial']}" if lan_binding else None
+        if not lan_binding or job.get('lan_device_binding') != lan_binding or job.get('printer_id') != expected_pid:
+            raise WorkflowError('H2C LAN device identity changed; prepare a new task')
+    else:
+        if job.get("printer_id") != selected_printer_id():
+            raise WorkflowError("Target printer changed; re-slice for the current device")
+        if job.get('printer_provider') == 'official_studio':
+            if job.get('studio_device_binding') != studio_device_binding():
+                raise WorkflowError('Studio printer identity changed; prepare a new task')
+        elif job.get("bambuddy_url") != config().get("bambuddy_url"):
+            raise WorkflowError("Printer service endpoint changed; approval is stale")
     value = {"source": current_source, "profiles": job["profile_hashes"], "artifact": actual_sha,
              "printer_id": job["printer_id"], "bambuddy_url": job.get("bambuddy_url"), "mapping": job["mapping"], "plate": job["plate"], "revision": job["revision"], "slicer_sha256": job.get("slicer_sha256"), "requested_bed_type": job.get("requested_bed_type"), "curr_bed_type": job.get("curr_bed_type")}
-    if job.get('printer_provider') == 'official_studio':
+    if job.get('printer_provider') == 'bambu_lan':
+        value.update(printer_provider='bambu_lan', lan_device_binding=job.get('lan_device_binding'))
+    elif job.get('printer_provider') == 'official_studio':
         value.update(printer_provider='official_studio', studio_device_binding=job.get('studio_device_binding'))
     if job.get("input_hashes"):
         value["inputs"] = job["input_hashes"]
@@ -861,7 +899,11 @@ def job_fingerprint(p, jd, job):
 
 def approve(pid, jid, confirmation="", plate_clear=False, confirmation_event_id=None):
     confirmation_facts = None
-    if selected_printer_id() is None:
+    initial_job = read_json(job_path(pid, jid) / "job.json", {})
+    if initial_job.get("printer_provider") == "bambu_lan":
+        if lan_device_binding() is None:
+            raise WorkflowError("Configure H2C LAN credentials in Runtime/private/h2c-lan.json before approval")
+    elif selected_printer_id() is None:
         raise WorkflowError("Configure and verify the target printer or bind its Studio name/model/serial before approval")
     with lock("printer"):
         if confirmation_event_id:
@@ -901,8 +943,12 @@ def has_terminal_observation(directory, receipt):
             and queue.get("status") in {"failed", "cancelled", "completed"}):
         return True
     native = read_json(directory / "native-observation.json", {})
-    return (native.get("matching_task") is True and native.get("fresh") is True
-            and native.get("device", {}).get("state") in {"FAILED", "FINISH", "CANCELLED"})
+    if (native.get("matching_task") is True and native.get("fresh") is True
+            and native.get("device", {}).get("state") in {"FAILED", "FINISH", "CANCELLED"}):
+        return True
+    lan_obs = read_json(directory / "lan-observation.json", {})
+    return (lan_obs.get("matching_task") is True and lan_obs.get("fresh") is True
+            and lan_obs.get("device", {}).get("state") in {"FAILED", "FINISH", "CANCELLED"})
 
 
 def retry_job(pid, jid, note, mapping=None):
@@ -948,7 +994,7 @@ def retry_job(pid, jid, note, mapping=None):
                 shutil.copy2(source, copied)
         if digest(target) != old["artifact_sha256"]:
             raise WorkflowError("Sliced bytes changed while copying retry")
-        preserve = {key:old[key] for key in ("project_id", "revision", "plate", "source_hashes", "profile_hashes", "slicer_path", "slicer_sha256", "printer_id", "printer_provider", "studio_device_binding", "bambuddy_url", "artifact", "artifact_sha256", "requested_bed_type", "curr_bed_type", "estimates", "sliced_printer_model", "sliced_filament_types", "input_hashes", "slice_input") if key in old}
+        preserve = {key:old[key] for key in ("project_id", "revision", "plate", "source_hashes", "profile_hashes", "slicer_path", "slicer_sha256", "printer_id", "printer_provider", "studio_device_binding", "lan_device_binding", "bambuddy_url", "artifact", "artifact_sha256", "requested_bed_type", "curr_bed_type", "estimates", "sliced_printer_model", "sliced_filament_types", "input_hashes", "slice_input") if key in old}
         job = {**preserve, "id":new_id, "created_at":now(), "updated_at":now(), "mapping":mapping if mapping is not None else old.get("mapping", {}),
                "retry_of":{"job_id":jid,"artifact_sha256":old["artifact_sha256"],"fingerprint":original_fingerprint,"reason":note.strip()},
                "root_attempt_id":old.get("root_attempt_id",jid)}

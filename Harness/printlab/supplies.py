@@ -304,7 +304,15 @@ def _slots(page, rows):
 
 
 def device():
-    if not core.config().get('openspoolman_url'):
+    cfg = core.config()
+    if cfg.get('device_telemetry_source') == 'bambu_lan':
+        from . import bambu_lan
+        return bambu_lan.device()
+    if not cfg.get('openspoolman_url'):
+        if type(cfg.get('printer_id')) is not int:
+            from . import bambu_lan
+            if bambu_lan.is_configured():
+                return bambu_lan.device()
         return bambuddy.device()
     urls = sources()
     result = {'source': 'openspoolman', 'state': 'unavailable', 'printer': None, 'updated_at': None, 'stale': True,

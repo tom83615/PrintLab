@@ -329,10 +329,14 @@ def preflight(p, jd, job, approval, client, *, native=False, official=False):
 
 
 def submit(pid, jid, execute=False, client_factory=None):
-    if core.read_json(core.job_path(pid, jid) / "job.json").get("mapping", {}).get("transport") == "bambu_studio":
+    transport = core.read_json(core.job_path(pid, jid) / "job.json").get("mapping", {}).get("transport")
+    if transport == "bambu_lan":
+        from . import bambu_lan
+        return bambu_lan.submit(pid, jid, execute)
+    if transport == "bambu_studio":
         from . import official
         return official.submit(pid, jid, execute, client_factory)
-    if core.read_json(core.job_path(pid, jid) / "job.json").get("mapping", {}).get("transport") == "bambu_native":
+    if transport == "bambu_native":
         from . import native
         return native.submit(pid, jid, execute, client_factory)
     factory = client_factory or Client
@@ -468,6 +472,10 @@ def _reconcile_external_archive(pid, jid, jd, job, client=None):
 def reconcile(pid, jid, client=None, manual_outcome=None, expected_task=None, evidence=None, source=None):
     jd = core.job_path(pid, jid)
     receipt = core.read_json(jd / "dispatch.json", {})
+    if (receipt.get('transport') == 'bambu_lan'
+            or (not receipt and core.read_json(jd / 'job.json', {}).get('mapping', {}).get('transport') == 'bambu_lan')):
+        from . import bambu_lan
+        return bambu_lan.reconcile(pid, jid)
     if (receipt.get('transport') == 'bambu_studio'
             or (not receipt and core.read_json(jd / 'job.json', {}).get('printer_provider') == 'official_studio')):
         from . import official
@@ -546,7 +554,7 @@ def reconcile_active_jobs(client_factory=None):
                 receipt = core.read_json(path.parent / "dispatch.json", {})
                 if job.get("state") in ACTIVE_JOB_STATES and (
                         type(receipt.get("queue_id")) is int
-                        or receipt.get("transport") in {"bambu_native", "bambu_studio"}
+                        or receipt.get("transport") in {"bambu_native", "bambu_studio", "bambu_lan"}
                         or job.get("execution_origin") == "external_studio_observed"):
                     candidates.append((project["id"], job, path))
         if not candidates:
@@ -555,8 +563,13 @@ def reconcile_active_jobs(client_factory=None):
         try:
             for pid, job, path in candidates:
                 try:
-                    client = client or factory(write=False)
-                    result = reconcile(pid, job["id"], client=client)
+                    receipt = core.read_json(path.parent / "dispatch.json", {})
+                    if receipt.get("transport") == "bambu_lan" or job.get("printer_provider") == "bambu_lan":
+                        from . import bambu_lan
+                        result = bambu_lan.reconcile(pid, job["id"])
+                    else:
+                        client = client or factory(write=False)
+                        result = reconcile(pid, job["id"], client=client)
                     outcomes.append({"project_id": pid, "job_id": job["id"], "state": result["job"]["state"]})
                 except Exception as exc:
                     prior = job.get("reconciliation", {})

@@ -77,7 +77,7 @@ license: PolyForm Noncommercial 1.0.0; see the PrintLab repository LICENSE.md an
 - `"ftps_check.ok": true`（無同名檔案覆蓋衝突）
 
 ### Step 4：實體核對、核准與乾跑驗證
-1. 向使用者確認現場條件：**實際打印板與切片一致**、**熱床已清空**、**目標槽位與耗材正確**，以及首次或改過網路模式時確認機台已開啟 **LAN Only + Developer Mode**（H2C 遙測不會回報明確 `developer_mode` 布林值）。
+1. 向使用者確認現場條件：**實際打印板與切片一致**、**熱床已清空**、**目標槽位與耗材正確**，以及首次或改過網路模式時確認機台已開啟 **LAN Only + Developer Mode**（H2C 遙測不會回報明確 `developer_mode` 布林值）。如需透過機台攝影機輔助檢查熱床淨空，可搭配 [printlab-h2c-camera](../printlab-h2c-camera/SKILL.md) 執行只讀 `bed-check`。
 2. 取得確認後執行 `approve` 與不帶 `--execute` 的乾跑 `submit`：
    - `approve` 須於 30 分鐘內完成送印。
    - 乾跑 `submit` 須回傳 `"ready": true, "executed": false, "transport": "bambu_lan"` 且 `dispatch.json` 尚未建立。
@@ -91,7 +91,7 @@ license: PolyForm Noncommercial 1.0.0; see the PrintLab repository LICENSE.md an
 
 ### Step 6：只讀 `reconcile` 追蹤與實物驗收
 - 送印剛進入 `PREPARE`／升溫階段或初始 10 秒視窗回報尚未匹配時，等候約 15–20 秒後執行只讀 `reconcile <PID> <JID>`（嚴格以 `subtask_name` 或 `submission_id` 比對，不誤認歷史任務）。
-- `job_state` 轉為 `preparing` → `printing` 後，提醒使用者觀察首層附著與出料狀態。
+- `job_state` 轉為 `preparing` → `printing` 後，提醒使用者觀察首層附著與出料狀態（亦可用 [printlab-h2c-camera](../printlab-h2c-camera/SKILL.md) `--mode photo` 拍攝首層與完印留檔）。
 - 完成後 `job_state` 會進入 `awaiting_physical_review`；**機器完成不等於實物合格**，須待使用者親自確認尺寸、外觀與功能後，再執行 `review` 與 `handoff`。
 
 ---

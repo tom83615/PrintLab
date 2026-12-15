@@ -6,6 +6,7 @@ PrintLab 工作台可在未連接設備時啟動。接入 Bambuddy 後提供狀�
 
 | 路線 | 當前範圍 |
 | --- | --- |
+| H2C 區網直連（`bambu_lan`，純 Python 標準庫） | 免 Bambuddy，透過本機 `Runtime/private/h2c-lan.json` 以 Implicit FTPS `990` + MQTTS `8883` 提供只讀遙測／耗材槽位檢查（`lan status`/`probe`）、雙重離線預檢（`lan check`）、經批准單次送印與精確 `reconcile`（需機台開啟 Developer Mode；保留 Windows 官方 Studio 手動路線為備援）。團隊快速作業流程見 [H2C 列印技能](../.agents/skills/printlab-h2c-lan-print/SKILL.md)。 |
 | 官方 Studio，由 Codex 操作介面 | Agent 開啟具體切片包，核對機型、板型、材料與發送選項，使用 PrintLab 的批准與單次預約記錄，點選一次發送後讀回設備。需要當前 Codex 具備桌面控制能力。 |
 | Windows 官方 Studio 手動送印 | 無需 Bambuddy。Agent 核對綁定的印表機與切片，使用者在 Studio 直接按「送出」。取得相符的 Studio 任務名稱及結果後再對帳。 |
 | 工作台按鈕呼叫本機發送助手 | 中文 Studio 02.08.02.61、X2D、0.4 mm、單主料 PLA/PETG、AMS、紋理 PEI、單盤。需要 macOS 14+、使用者登入且桌面解鎖、輔助功能與螢幕讀取權限。 |
@@ -23,6 +24,7 @@ PrintLab 工作台可在未連接設備時啟動。接入 Bambuddy 後提供狀�
 2. 交付切片檔，展示真實模型、關鍵尺寸、分盤、材料映射、預計耗時與用量。到此等待使用者回饋，省略建立回執及送印。使用者明確要求列印時再繼續下列步驟。
 3. 使用者以 approve/啟動/Studio Send 主動開始該任務；不要求額外列印授權或清板確認事件。批准有效期仍為 30 分鐘。
 4. 使用 `printlab approve --help`、`printlab submit --help` 確認當前參數。Windows 官方 Studio 手動路線預檢後直接在 Studio 送出。由 PrintLab 執行的發送路線則使用 `--execute`。
+   - H2C 區網直連（`bambu_lan`）須先執行只讀 `printlab lan check` 完成雙重離線稽核與遙測／FTPS 防重名檢查，再行核准與單次 `submit --execute`；完整指令與排查見 [printlab-h2c-lan-print](../.agents/skills/printlab-h2c-lan-print/SKILL.md)。
 5. 發送後使用任務 ID 讀回設備，核對實際出料和首層，再等待完成與實物檢查。出現超時或回執不明時先對賬。
 
 ## 設定工作台發送助手
